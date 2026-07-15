@@ -65,8 +65,11 @@ export class LoggerService extends ConsoleLogger {
     context?: string,
   ): void {
     const isError = level === 'error';
+    // Named logLevel, not level: pino reserves `level` for its own numeric severity field,
+    // and a colliding string value there confuses level-aware consumers (e.g. pino-pretty
+    // falls back to a generic "USERLVL" label instead of the real level name).
     const entry: Record<string, unknown> = {
-      level,
+      logLevel: level,
       message: stringifyMessage(message),
       ...(context ? { context } : {}),
     };

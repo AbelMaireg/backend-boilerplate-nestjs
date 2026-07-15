@@ -60,7 +60,7 @@ describe('LoggerService', () => {
       service.log('hello', 'MyContext');
       const store = contextStore.getStore();
       expect(store?.logs).toEqual([
-        { level: 'log', message: 'hello', context: 'MyContext' },
+        { logLevel: 'log', message: 'hello', context: 'MyContext' },
       ]);
     });
     expect(pino.info).not.toHaveBeenCalled();
@@ -68,7 +68,10 @@ describe('LoggerService', () => {
 
   it('log() outside a request emits immediately via pino.info', () => {
     service.log('hello');
-    expect(pino.info).toHaveBeenCalledWith({ level: 'log', message: 'hello' });
+    expect(pino.info).toHaveBeenCalledWith({
+      logLevel: 'log',
+      message: 'hello',
+    });
   });
 
   it('error() inside a request sets outcome and error, and emits nothing directly', () => {
@@ -82,7 +85,7 @@ describe('LoggerService', () => {
         context: 'MyContext',
       });
       expect(store?.logs).toEqual([
-        { level: 'error', message: 'boom', context: 'MyContext' },
+        { logLevel: 'error', message: 'boom', context: 'MyContext' },
       ]);
     });
     expect(pino.error).not.toHaveBeenCalled();
@@ -91,7 +94,7 @@ describe('LoggerService', () => {
   it('error() outside a request emits immediately via pino.error', () => {
     service.error('boom', 'stack-trace');
     expect(pino.error).toHaveBeenCalledWith({
-      level: 'error',
+      logLevel: 'error',
       message: 'boom',
       stack: 'stack-trace',
     });
