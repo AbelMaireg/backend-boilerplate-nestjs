@@ -36,7 +36,7 @@ Env vars are grouped into scoped namespaces, one file per concern:
 | File               | Namespace | Env vars                                    |
 | ------------------ | --------- | -------------------------------------------- |
 | `app.config.ts`     | `app`     | `NODE_ENV`, `PORT`                            |
-| `logger.config.ts`  | `logger`  | `LOG_FILE_PATH`, `LOG_LEVEL`, `SERVICE_NAME`  |
+| `logger.config.ts`  | `logger`  | `LOG_FILE_PATH`, `LOG_LEVEL`, `SERVICE_NAME`, `LOG_CONSOLE` |
 
 Each namespace is a `class-validator`-decorated class (e.g. `AppConfig`) plus a `load*(env)`
 function that reads `process.env` and applies defaults. `validate-config.ts` runs every
@@ -70,11 +70,12 @@ Configured once in `AppModule` via `LoggerModule.forRootAsync()`, reading direct
 `process.env` (deliberately independent of `libs/config`, so the logger can boot — and log
 `libs/config`'s own validation errors — before config validation runs):
 
-| Env var        | Default            | Purpose                                   |
-| -------------- | ------------------ | ------------------------------------------ |
-| `LOG_FILE_PATH` | `logs/app.log`     | NDJSON output file (`pino/file` target)   |
-| `LOG_LEVEL`     | `info`             | pino level                                 |
-| `SERVICE_NAME`  | `boilerplate`      | Stamped on every log line as `service`     |
+| Env var        | Default                                      | Purpose                                   |
+| -------------- | --------------------------------------------- | ------------------------------------------ |
+| `LOG_FILE_PATH` | `logs/app.log`                               | NDJSON output file (`pino/file` target)   |
+| `LOG_LEVEL`     | `info`                                        | pino level                                 |
+| `SERVICE_NAME`  | `boilerplate`                                 | Stamped on every log line as `service`     |
+| `LOG_CONSOLE`   | `true` (`false` when `NODE_ENV=production`)   | Also pretty-print every event to stdout, via `pino-pretty` |
 
 Copy `.env.example` to `.env` to override these.
 
@@ -83,6 +84,8 @@ with a `request_id`, timing, and outcome (`success`/`error`) and emits exactly o
 request. Feature code can enrich that line via `LoggerService.addContext(fields)` or mark it as
 errored via the standard `error(message, stack?, context?)` override.
 
-File-based output is deliberately the only transport today; pino's `transport({ targets: [...] })`
-array (see `libs/logger/src/pino-logger.provider.ts`) is the intended extension point for adding a
-Loki/Grafana target later without touching `LoggerService` or `LoggingInterceptor`.
+The file target is always on; `LOG_CONSOLE` adds a second, human-readable target for local
+development so you're not stuck tailing the NDJSON file to see what's happening. Pino's
+`transport({ targets: [...] })` array (see `libs/logger/src/pino-logger.provider.ts`) is the
+extension point for adding further targets (e.g. Loki/Grafana) later without touching
+`LoggerService` or `LoggingInterceptor`.

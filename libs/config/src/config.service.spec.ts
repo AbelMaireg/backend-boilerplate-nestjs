@@ -9,6 +9,7 @@ const config: AppConfigSchema = {
     filePath: 'logs/app.log',
     level: 'info',
     serviceName: 'boilerplate',
+    console: true,
   },
 };
 

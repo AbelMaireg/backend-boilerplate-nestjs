@@ -13,6 +13,8 @@ export interface LoggerModuleOptions {
   serviceName?: string;
   /** Extra fields merged into pino's base (present on every line) - e.g. commit_hash, region, instance_id. */
   environment?: Record<string, unknown>;
+  /** Also pretty-print every event to stdout (in addition to the file target). Default: false. */
+  console?: boolean;
 }
 
 export interface LoggerModuleAsyncOptions extends Pick<

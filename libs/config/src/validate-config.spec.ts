@@ -9,6 +9,7 @@ describe('validateConfig', () => {
       LOG_FILE_PATH: 'logs/custom.log',
       LOG_LEVEL: 'debug',
       SERVICE_NAME: 'my-service',
+      LOG_CONSOLE: 'true',
     });
 
     expect(config.app.nodeEnv).toBe('production');
@@ -16,6 +17,7 @@ describe('validateConfig', () => {
     expect(config.logger.filePath).toBe('logs/custom.log');
     expect(config.logger.level).toBe('debug');
     expect(config.logger.serviceName).toBe('my-service');
+    expect(config.logger.console).toBe(true);
     expect(Object.isFrozen(config)).toBe(true);
   });
 
@@ -26,6 +28,12 @@ describe('validateConfig', () => {
     expect(config.logger.filePath).toBe('logs/app.log');
     expect(config.logger.level).toBe('info');
     expect(config.logger.serviceName).toBe('boilerplate');
+    expect(config.logger.console).toBe(true);
+  });
+
+  it('defaults console logging off in production when LOG_CONSOLE is unset', () => {
+    const config = validateConfig({ NODE_ENV: 'production' });
+    expect(config.logger.console).toBe(false);
   });
 
   it('aggregates errors across every invalid namespace', () => {

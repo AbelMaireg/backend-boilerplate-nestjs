@@ -12,6 +12,10 @@ import { AppService } from './app.service.js';
         filePath: process.env.LOG_FILE_PATH ?? 'logs/app.log',
         level: process.env.LOG_LEVEL ?? 'info',
         serviceName: process.env.SERVICE_NAME ?? 'boilerplate',
+        console:
+          (process.env.LOG_CONSOLE ??
+            (process.env.NODE_ENV === 'production' ? 'false' : 'true')) ===
+          'true',
       }),
     }),
   ],

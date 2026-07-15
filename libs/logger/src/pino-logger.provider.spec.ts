@@ -21,4 +21,28 @@ describe('buildPinoTargets', () => {
 
     expect(targets[0].level).toBe('debug');
   });
+
+  it('appends a pretty console target when console is enabled', () => {
+    const targets = buildPinoTargets({
+      filePath: 'logs/app.log',
+      console: true,
+    });
+
+    expect(targets).toHaveLength(2);
+    expect(targets[1]).toEqual({
+      target: 'pino-pretty',
+      level: 'info',
+      options: {
+        destination: 1,
+        colorize: true,
+        translateTime: 'SYS:standard',
+        singleLine: true,
+      },
+    });
+  });
+
+  it('omits the console target when console is disabled or unset', () => {
+    const targets = buildPinoTargets({ filePath: 'logs/app.log' });
+    expect(targets).toHaveLength(1);
+  });
 });

@@ -9,17 +9,32 @@ import type { WideEventLogger } from './wide-event-logger.interface.js';
 export function buildPinoTargets(
   options: LoggerModuleOptions,
 ): pino.TransportTargetOptions[] {
-  return [
+  const targets: pino.TransportTargetOptions[] = [
     {
       target: 'pino/file',
       level: options.level ?? 'info',
       options: { destination: options.filePath, mkdir: true },
     },
-    // Future: append a second target here (e.g. { target: 'pino-loki', options: {...} })
+    // Future: append a further target here (e.g. { target: 'pino-loki', options: {...} })
     // purely from LoggerModuleOptions/env - no change needed in LoggerService/LoggingInterceptor.
     // Caveat: all targets share one worker thread, so a broken future target can take
     // down this file target too - revisit with pino.multistream() if that ever bites.
   ];
+
+  if (options.console) {
+    targets.push({
+      target: 'pino-pretty',
+      level: options.level ?? 'info',
+      options: {
+        destination: 1,
+        colorize: true,
+        translateTime: 'SYS:standard',
+        singleLine: true,
+      },
+    });
+  }
+
+  return targets;
 }
 
 export function createPinoLogger(
