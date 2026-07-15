@@ -17,6 +17,17 @@
     "skipLibCheck": true,
     "strict": false,
     "strictPropertyInitialization": false,
-    "types": ["vitest/globals", "node"]
+    "types": [
+      "vitest/globals",
+      "node"
+    ],
+    "paths": {
+      "logger/logger": [
+        "./libs/logger/src/index.ts"
+      ],
+      "logger/logger/*": [
+        "./libs/logger/src/*"
+      ]
+    }
   }
 }
