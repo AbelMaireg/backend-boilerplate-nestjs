@@ -8,6 +8,7 @@ copy or scaffold new projects from.
 - [NestJS](https://nestjs.com) + TypeScript
 - [Bun](https://bun.sh) as package manager and runtime
 - [pino](https://getpino.io) for structured, file-based logging (`libs/logger`)
+- [class-validator](https://github.com/typestack/class-validator) for validated, typed env config (`libs/config`)
 - [Vitest](https://vitest.dev) for unit and e2e tests
 - [oxlint](https://oxc.rs) / [oxfmt](https://oxc.rs) for linting and formatting
 - [commitlint](https://commitlint.js.org) + [husky](https://typicode.github.io/husky) enforcing conventional commits and pre-commit checks
@@ -26,6 +27,38 @@ bun run test
 bun run test:e2e
 ```
 
+## Config (`libs/config`)
+
+A shared `ConfigModule`/`ConfigService` that loads, validates, and types every env var up front at
+bootstrap, instead of scattering `process.env` reads (and their defaults) across the codebase.
+Env vars are grouped into scoped namespaces, one file per concern:
+
+| File               | Namespace | Env vars                                    |
+| ------------------ | --------- | -------------------------------------------- |
+| `app.config.ts`     | `app`     | `NODE_ENV`, `PORT`                            |
+| `logger.config.ts`  | `logger`  | `LOG_FILE_PATH`, `LOG_LEVEL`, `SERVICE_NAME`  |
+
+Each namespace is a `class-validator`-decorated class (e.g. `AppConfig`) plus a `load*(env)`
+function that reads `process.env` and applies defaults. `validate-config.ts` runs every
+namespace's validation, aggregates *all* failing fields (not just the first) into one
+`ConfigValidationError`, and freezes the merged result.
+
+`ConfigModule.forRoot()` (imported once in `AppModule`, `@Global()` so `ConfigService` is
+available everywhere) validates on startup and injects `LoggerService` to log failures before
+re-throwing — this aborts `NestFactory.create(...)` so the app never boots with bad config.
+Access values with a type-checked dot path:
+
+```ts
+this.configService.get('app.port'); // number
+this.configService.get('logger.level'); // 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace'
+```
+
+Adding a new namespace (e.g. a future `database.config.ts`) means: a decorated class, a
+`load*(env)` builder, one line each in `config.schema.ts`'s `AppConfigSchema` and
+`validate-config.ts`'s aggregation — the same pattern `app`/`logger` already follow.
+
+Copy `.env.example` to `.env` to override any of the values above.
+
 ## Logger (`libs/logger`)
 
 A shared `LoggerModule`/`LoggerService` that emits one structured JSON "wide event" per HTTP
@@ -33,7 +66,9 @@ request (canonical log line) to a file, instead of scattering many ad hoc log li
 extends Nest's `ConsoleLogger`, so it doubles as both the app's framework-wide logger and the
 object feature code injects to call `log`/`warn`/`debug`/`verbose`/`error`.
 
-Configured once in `AppModule` via `LoggerModule.forRootAsync()`, reading from `@nestjs/config`:
+Configured once in `AppModule` via `LoggerModule.forRootAsync()`, reading directly from
+`process.env` (deliberately independent of `libs/config`, so the logger can boot — and log
+`libs/config`'s own validation errors — before config validation runs):
 
 | Env var        | Default            | Purpose                                   |
 | -------------- | ------------------ | ------------------------------------------ |
