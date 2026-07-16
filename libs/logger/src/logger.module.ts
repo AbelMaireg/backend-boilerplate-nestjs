@@ -1,5 +1,6 @@
 import { Global, Module, type DynamicModule } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
+import { ConfigService } from 'config/config';
 import { LOGGER_MODULE_OPTIONS } from './logger.tokens.js';
 import type { LoggerModuleAsyncOptions } from './logger-module-options.interface.js';
 import { LoggerService } from './logger.service.js';
@@ -11,6 +12,18 @@ import { LoggingInterceptor } from './logging.interceptor.js';
 @Global()
 @Module({})
 export class LoggerModule {
+  static forRoot(): DynamicModule {
+    return this.forRootAsync({
+      useFactory: (config: ConfigService) => ({
+        filePath: config.get('logger.filePath'),
+        level: config.get('logger.level'),
+        serviceName: config.get('logger.serviceName'),
+        console: config.get('logger.console'),
+      }),
+      inject: [ConfigService],
+    });
+  }
+
   static forRootAsync(options: LoggerModuleAsyncOptions): DynamicModule {
     return {
       module: LoggerModule,

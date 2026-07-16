@@ -1,5 +1,4 @@
-import { Global, Module, type DynamicModule } from '@nestjs/common';
-import { LoggerService } from 'logger/logger';
+import { Global, Logger, Module, type DynamicModule } from '@nestjs/common';
 import { CONFIG } from './config.tokens.js';
 import { ConfigService } from './config.service.js';
 import { validateConfig } from './validate-config.js';
@@ -13,17 +12,16 @@ export class ConfigModule {
       providers: [
         {
           provide: CONFIG,
-          useFactory: (logger: LoggerService) => {
+          useFactory: () => {
             try {
               return validateConfig(process.env);
             } catch (err) {
               const message = err instanceof Error ? err.message : String(err);
               const stack = err instanceof Error ? err.stack : undefined;
-              logger.error(message, stack, 'ConfigModule');
+              new Logger('ConfigModule').error(message, stack);
               throw err;
             }
           },
-          inject: [LoggerService],
         },
         ConfigService,
       ],
