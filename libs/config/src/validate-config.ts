@@ -2,6 +2,7 @@ import { validateSync } from 'class-validator';
 import { loadAppConfig } from './app.config.js';
 import { loadLoggerConfig } from './logger.config.js';
 import { loadDocsConfig } from './docs.config.js';
+import { loadStorageConfig } from './storage.config.js';
 import {
   ConfigValidationError,
   toFieldErrors,
@@ -21,7 +22,10 @@ export function validateConfig(env: NodeJS.ProcessEnv): AppConfigSchema {
   const docs = loadDocsConfig(env);
   errors.push(...toFieldErrors('docs', validateSync(docs)));
 
+  const storage = loadStorageConfig(env);
+  errors.push(...toFieldErrors('storage', validateSync(storage)));
+
   if (errors.length > 0) throw new ConfigValidationError(errors);
 
-  return Object.freeze({ app, logger, docs });
+  return Object.freeze({ app, logger, docs, storage });
 }

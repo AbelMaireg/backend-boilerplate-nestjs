@@ -10,6 +10,9 @@ export default defineConfig({
       'logger/logger': fileURLToPath(
         new URL('./libs/logger/src/index.ts', import.meta.url),
       ),
+      'storage/storage': fileURLToPath(
+        new URL('./libs/storage/src/index.ts', import.meta.url),
+      ),
     },
   },
   test: {

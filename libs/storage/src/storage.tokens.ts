@@ -1,0 +1,2 @@
+export const STORAGE_MODULE_OPTIONS = Symbol('STORAGE_MODULE_OPTIONS');
+export const STORAGE_DRIVER = Symbol('STORAGE_DRIVER');

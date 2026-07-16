@@ -39,6 +39,12 @@
       ],
       "logger/logger/*": [
         "./libs/logger/src/*"
+      ],
+      "storage/storage": [
+        "./libs/storage/src/index.ts"
+      ],
+      "storage/storage/*": [
+        "./libs/storage/src/*"
       ]
     }
   }

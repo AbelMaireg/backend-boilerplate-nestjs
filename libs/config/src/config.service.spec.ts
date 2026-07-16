@@ -11,6 +11,26 @@ const config: AppConfigSchema = {
     serviceName: 'boilerplate',
     console: true,
   },
+  docs: {
+    title: 'API Docs',
+    description: '',
+    version: '1.0',
+    openApiPath: '/openapi.json',
+    docsPath: '/docs',
+  },
+  storage: {
+    driver: 'local',
+    baseUrl: 'http://localhost:3000',
+    maxFileSize: 10 * 1024 * 1024,
+    allowedMimeTypes: [],
+    defaultLinkExpiresIn: 604800,
+    localRoot: 'storage/uploads',
+    localSigningSecret: 'test-secret',
+    s3Bucket: '',
+    s3Region: '',
+    s3AccessKeyId: '',
+    s3SecretAccessKey: '',
+  },
 };
 
 describe('ConfigService', () => {
