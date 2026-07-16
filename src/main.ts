@@ -9,15 +9,8 @@ async function bootstrap() {
   app.useLogger(app.get(LoggerService));
   app.enableShutdownHooks();
 
-  const config = app.get(ConfigService);
-  setupApiDocs(app, {
-    title: config.get('docs.title'),
-    description: config.get('docs.description'),
-    version: config.get('docs.version'),
-    openApiPath: config.get('docs.openApiPath'),
-    docsPath: config.get('docs.docsPath'),
-  });
+  setupApiDocs(app);
 
-  await app.listen(config.get('app.port'));
+  await app.listen(app.get(ConfigService).get('app.port'));
 }
 await bootstrap();

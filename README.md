@@ -94,14 +94,15 @@ extension point for adding further targets (e.g. Loki/Grafana) later without tou
 
 ## Docs (`libs/docs`)
 
-A `setupApiDocs(app, options)` function, called once in `main.ts` before `app.listen(...)`,
-that generates an OpenAPI document via `@nestjs/swagger` and serves it two ways:
+A `DocsModule` (imported in `AppModule`) that imports `ConfigModule` and resolves docs options
+(title, description, version, paths) from `ConfigService` into a `DOCS_OPTIONS` provider.
+`setupApiDocs(app)`, called once in `main.ts` before `app.listen(...)`, reads that provider off
+the app container, generates an OpenAPI document via `@nestjs/swagger`, and serves it two ways:
 
 - the raw JSON at `DOCS_OPENAPI_PATH` (default `/openapi.json`)
 - a [Scalar](https://github.com/scalar/scalar) reference UI at `DOCS_PATH` (default `/docs`)
 
-It's a plain function rather than a Nest module — nothing in it needs DI, so it's just called
-directly from bootstrap with values read from `ConfigService`:
+Env vars, read via `ConfigService`:
 
 | Env var             | Default            | Purpose                          |
 | -------------------- | ------------------ | --------------------------------- |
