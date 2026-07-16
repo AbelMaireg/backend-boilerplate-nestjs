@@ -8,7 +8,7 @@ copy or scaffold new projects from.
 - [NestJS](https://nestjs.com) + TypeScript
 - [Bun](https://bun.sh) as package manager and runtime
 - [pino](https://getpino.io) for structured, file-based logging (`libs/logger`)
-- [class-validator](https://github.com/typestack/class-validator) for validated, typed env config (`libs/config`)
+- [class-validator](https://github.com/typestack/class-validator) + [class-transformer](https://github.com/typestack/class-transformer) for validated, typed env config (`libs/config`) and request DTOs (`libs/common`)
 - [@nestjs/swagger](https://docs.nestjs.com/openapi/introduction) + [Scalar](https://github.com/scalar/scalar) for OpenAPI docs (`libs/docs`)
 - [Vitest](https://vitest.dev) for unit and e2e tests
 - [oxlint](https://oxc.rs) / [oxfmt](https://oxc.rs) for linting and formatting
@@ -91,6 +91,23 @@ development so you're not stuck tailing the NDJSON file to see what's happening.
 `transport({ targets: [...] })` array (see `libs/logger/src/pino-logger.provider.ts`) is the
 extension point for adding further targets (e.g. Loki/Grafana) later without touching
 `LoggerService` or `LoggingInterceptor`.
+
+## Common (`libs/common`)
+
+Shared, reusable base classes for list endpoints, so each module doesn't reinvent page/limit
+parsing and response shaping — import from `common/common`:
+
+- `PageOptionsDto` — request DTO with `page` (default `1`), `limit` (default `10`, max `100`),
+  and `order` (`Order.ASC`/`Order.DESC`, default `ASC`), plus a computed `skip` getter for
+  building ORM queries. Query-string values are coerced to numbers via `class-transformer`'s
+  `@Type(() => Number)`, so a controller consuming it needs
+  `ValidationPipe({ transform: true })` applied (globally or per-route) for that coercion to run.
+- `QueryDto extends PageOptionsDto` — adds optional `search` (free-text) and `sortBy` (field
+  name) string fields for list endpoints that also filter/sort. Resource-specific query DTOs
+  can extend `QueryDto` to add their own filters on top.
+- `PageMetaDto` — built from `{ pageOptionsDto, itemCount }`; derives `pageCount`,
+  `hasPreviousPage`, and `hasNextPage`.
+- `PageDto<T>` — generic response wrapper: `{ data: T[], meta: PageMetaDto }`.
 
 ## Docs (`libs/docs`)
 
