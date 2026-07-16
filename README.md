@@ -9,6 +9,7 @@ copy or scaffold new projects from.
 - [Bun](https://bun.sh) as package manager and runtime
 - [pino](https://getpino.io) for structured, file-based logging (`libs/logger`)
 - [class-validator](https://github.com/typestack/class-validator) for validated, typed env config (`libs/config`)
+- [@nestjs/swagger](https://docs.nestjs.com/openapi/introduction) + [Scalar](https://github.com/scalar/scalar) for OpenAPI docs (`libs/docs`)
 - [Vitest](https://vitest.dev) for unit and e2e tests
 - [oxlint](https://oxc.rs) / [oxfmt](https://oxc.rs) for linting and formatting
 - [commitlint](https://commitlint.js.org) + [husky](https://typicode.github.io/husky) enforcing conventional commits and pre-commit checks
@@ -37,6 +38,7 @@ Env vars are grouped into scoped namespaces, one file per concern:
 | ------------------ | --------- | -------------------------------------------- |
 | `app.config.ts`     | `app`     | `NODE_ENV`, `PORT`                            |
 | `logger.config.ts`  | `logger`  | `LOG_FILE_PATH`, `LOG_LEVEL`, `SERVICE_NAME`, `LOG_CONSOLE` |
+| `docs.config.ts`    | `docs`    | `DOCS_TITLE`, `DOCS_DESCRIPTION`, `DOCS_VERSION`, `DOCS_OPENAPI_PATH`, `DOCS_PATH` |
 
 Each namespace is a `class-validator`-decorated class (e.g. `AppConfig`) plus a `load*(env)`
 function that reads `process.env` and applies defaults. `validate-config.ts` runs every
@@ -89,3 +91,25 @@ development so you're not stuck tailing the NDJSON file to see what's happening.
 `transport({ targets: [...] })` array (see `libs/logger/src/pino-logger.provider.ts`) is the
 extension point for adding further targets (e.g. Loki/Grafana) later without touching
 `LoggerService` or `LoggingInterceptor`.
+
+## Docs (`libs/docs`)
+
+A `setupApiDocs(app, options)` function, called once in `main.ts` before `app.listen(...)`,
+that generates an OpenAPI document via `@nestjs/swagger` and serves it two ways:
+
+- the raw JSON at `DOCS_OPENAPI_PATH` (default `/openapi.json`)
+- a [Scalar](https://github.com/scalar/scalar) reference UI at `DOCS_PATH` (default `/docs`)
+
+It's a plain function rather than a Nest module — nothing in it needs DI, so it's just called
+directly from bootstrap with values read from `ConfigService`:
+
+| Env var             | Default            | Purpose                          |
+| -------------------- | ------------------ | --------------------------------- |
+| `DOCS_TITLE`          | `API Docs`         | OpenAPI document title            |
+| `DOCS_DESCRIPTION`    | *(empty)*          | OpenAPI document description      |
+| `DOCS_VERSION`        | `1.0`               | OpenAPI document version          |
+| `DOCS_OPENAPI_PATH`   | `/openapi.json`     | Where the raw OpenAPI JSON is served |
+| `DOCS_PATH`           | `/docs`             | Where the Scalar UI is served     |
+
+Copy `.env.example` to `.env` to override these. On startup it logs the resolved paths under the
+`DocsModule` context.

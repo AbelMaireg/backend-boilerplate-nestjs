@@ -16,6 +16,15 @@
         "tsConfigPath": "libs/config/tsconfig.lib.json"
       }
     },
+    "docs": {
+      "type": "library",
+      "root": "libs/docs",
+      "entryFile": "index",
+      "sourceRoot": "libs/docs/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/docs/tsconfig.lib.json"
+      }
+    },
     "logger": {
       "type": "library",
       "root": "libs/logger",

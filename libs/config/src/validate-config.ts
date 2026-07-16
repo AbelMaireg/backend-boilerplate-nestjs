@@ -1,6 +1,7 @@
 import { validateSync } from 'class-validator';
 import { loadAppConfig } from './app.config.js';
 import { loadLoggerConfig } from './logger.config.js';
+import { loadDocsConfig } from './docs.config.js';
 import {
   ConfigValidationError,
   toFieldErrors,
@@ -17,7 +18,10 @@ export function validateConfig(env: NodeJS.ProcessEnv): AppConfigSchema {
   const logger = loadLoggerConfig(env);
   errors.push(...toFieldErrors('logger', validateSync(logger)));
 
+  const docs = loadDocsConfig(env);
+  errors.push(...toFieldErrors('docs', validateSync(docs)));
+
   if (errors.length > 0) throw new ConfigValidationError(errors);
 
-  return Object.freeze({ app, logger });
+  return Object.freeze({ app, logger, docs });
 }

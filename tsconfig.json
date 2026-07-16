@@ -28,6 +28,12 @@
       "config/config/*": [
         "./libs/config/src/*"
       ],
+      "docs/docs": [
+        "./libs/docs/src/index.ts"
+      ],
+      "docs/docs/*": [
+        "./libs/docs/src/*"
+      ],
       "logger/logger": [
         "./libs/logger/src/index.ts"
       ],

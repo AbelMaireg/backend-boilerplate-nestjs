@@ -4,3 +4,4 @@ export * from './config.schema.js';
 export * from './config-validation.error.js';
 export type { AppConfig } from './app.config.js';
 export type { LoggerConfig } from './logger.config.js';
+export type { DocsConfig } from './docs.config.js';
