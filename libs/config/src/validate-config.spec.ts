@@ -10,6 +10,7 @@ describe('validateConfig', () => {
       LOG_LEVEL: 'debug',
       SERVICE_NAME: 'my-service',
       LOG_CONSOLE: 'true',
+      BETTER_AUTH_SECRET: 'a'.repeat(32),
     });
 
     expect(config.app.nodeEnv).toBe('production');
@@ -22,7 +23,7 @@ describe('validateConfig', () => {
   });
 
   it('falls back to defaults for unset env vars', () => {
-    const config = validateConfig({});
+    const config = validateConfig({ BETTER_AUTH_SECRET: 'a'.repeat(32) });
     expect(config.app.nodeEnv).toBe('development');
     expect(config.app.port).toBe(3000);
     expect(config.logger.filePath).toBe('logs/app.log');
@@ -32,14 +33,21 @@ describe('validateConfig', () => {
   });
 
   it('defaults console logging off in production when LOG_CONSOLE is unset', () => {
-    const config = validateConfig({ NODE_ENV: 'production' });
+    const config = validateConfig({
+      NODE_ENV: 'production',
+      BETTER_AUTH_SECRET: 'a'.repeat(32),
+    });
     expect(config.logger.console).toBe(false);
   });
 
   it('aggregates errors across every invalid namespace', () => {
     expect.assertions(2);
     try {
-      validateConfig({ NODE_ENV: 'nope', LOG_LEVEL: 'nope' });
+      validateConfig({
+        NODE_ENV: 'nope',
+        LOG_LEVEL: 'nope',
+        BETTER_AUTH_SECRET: 'a'.repeat(32),
+      });
     } catch (err) {
       expect(err).toBeInstanceOf(ConfigValidationError);
       const namespaces = (err as ConfigValidationError).fieldErrors.map(

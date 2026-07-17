@@ -1,4 +1,5 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, UseGuards } from '@nestjs/common';
+import { AuthGuard, CurrentUser } from 'auth/auth';
 import { AppService } from './app.service.js';
 
 @Controller()
@@ -8,5 +9,11 @@ export class AppController {
   @Get()
   getHello(): string {
     return this.appService.getHello();
+  }
+
+  @Get('me')
+  @UseGuards(AuthGuard)
+  getMe(@CurrentUser() user: unknown) {
+    return user;
   }
 }

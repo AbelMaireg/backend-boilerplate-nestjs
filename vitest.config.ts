@@ -16,6 +16,9 @@ export default defineConfig({
       'database/database': fileURLToPath(
         new URL('./libs/database/src/index.ts', import.meta.url),
       ),
+      'auth/auth': fileURLToPath(
+        new URL('./libs/auth/src/index.ts', import.meta.url),
+      ),
     },
   },
   test: {

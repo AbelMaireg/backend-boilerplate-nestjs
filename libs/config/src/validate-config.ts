@@ -4,6 +4,7 @@ import { loadLoggerConfig } from './logger.config.js';
 import { loadDocsConfig } from './docs.config.js';
 import { loadStorageConfig } from './storage.config.js';
 import { loadDatabaseConfig } from './database.config.js';
+import { loadAuthConfig } from './auth.config.js';
 import {
   ConfigValidationError,
   toFieldErrors,
@@ -29,7 +30,10 @@ export function validateConfig(env: NodeJS.ProcessEnv): AppConfigSchema {
   const database = loadDatabaseConfig(env);
   errors.push(...toFieldErrors('database', validateSync(database)));
 
+  const auth = loadAuthConfig(env);
+  errors.push(...toFieldErrors('auth', validateSync(auth)));
+
   if (errors.length > 0) throw new ConfigValidationError(errors);
 
-  return Object.freeze({ app, logger, docs, storage, database });
+  return Object.freeze({ app, logger, docs, storage, database, auth });
 }
