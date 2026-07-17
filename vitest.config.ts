@@ -13,6 +13,9 @@ export default defineConfig({
       'storage/storage': fileURLToPath(
         new URL('./libs/storage/src/index.ts', import.meta.url),
       ),
+      'database/database': fileURLToPath(
+        new URL('./libs/database/src/index.ts', import.meta.url),
+      ),
     },
   },
   test: {

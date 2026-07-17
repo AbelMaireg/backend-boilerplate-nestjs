@@ -1,0 +1,24 @@
+generator client {
+  // "prisma-client" (the new ESM-only generator) ships its WASM query compiler as
+  // .wasm-base64.mjs files that crash this repo's rspack builder ("should be a path: ()",
+  // web-infra-dev/rspack#11498-adjacent). "prisma-client-js" emits an actual .wasm asset
+  // instead, which rspack bundles fine. Still fully rust-free/driver-adapter based under
+  // the hood in Prisma 7 — see PrismaService for the @prisma/adapter-pg wiring.
+  provider = "prisma-client-js"
+  output   = "../libs/database/src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
