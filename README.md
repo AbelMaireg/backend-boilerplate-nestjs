@@ -3,6 +3,20 @@
 A NestJS starter artifact — not a project in its own right, but a base to
 copy or scaffold new projects from.
 
+## Module guides
+
+Each library under `libs/` ships a task-oriented `AGENTS.md` usage guide — import path, common
+recipes, and its env vars. The sections below summarize each module; the guides are the reference:
+
+- [`libs/config/AGENTS.md`](libs/config/AGENTS.md) — typed, validated env configuration
+- [`libs/logger/AGENTS.md`](libs/logger/AGENTS.md) — wide-event structured logging
+- [`libs/common/AGENTS.md`](libs/common/AGENTS.md) — shared pagination / query DTOs
+- [`libs/docs/AGENTS.md`](libs/docs/AGENTS.md) — OpenAPI + Scalar API reference
+- [`libs/database/AGENTS.md`](libs/database/AGENTS.md) — Prisma 7 / Postgres access
+- [`libs/auth/AGENTS.md`](libs/auth/AGENTS.md) — Better Auth session authentication
+- [`libs/storage/AGENTS.md`](libs/storage/AGENTS.md) — file storage (local / S3) + upload API
+- [`libs/cache/AGENTS.md`](libs/cache/AGENTS.md) — key/value cache with pluggable stores
+
 ## Stack
 
 - [NestJS](https://nestjs.com) + TypeScript
