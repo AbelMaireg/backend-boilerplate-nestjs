@@ -4,6 +4,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
+      'cache/cache': fileURLToPath(
+        new URL('./libs/cache/src/index.ts', import.meta.url),
+      ),
       'config/config': fileURLToPath(
         new URL('./libs/config/src/index.ts', import.meta.url),
       ),

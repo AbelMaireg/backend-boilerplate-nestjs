@@ -178,3 +178,62 @@ bun run db:migrate:deploy   # apply committed migrations (CI/prod)
 bun run db:generate         # regenerate the Prisma client
 bun run db:studio           # browse data in Prisma Studio
 ```
+
+## Cache (`libs/cache`)
+
+A `@Global()` `CacheModule` (imported once in `AppModule` via `CacheModule.forRoot()`) providing a
+`CacheService` for key/value caching with pluggable stores. It's built as two layers: low-level
+**stores** (drivers) that only do raw reads/writes, and a **repository** wrapper that adds the
+higher-level ergonomics (`remember`, `pull`, `has`, defaults, locks, tags) so every store gets
+them for free. Because the module is global, any provider can inject `CacheService` directly.
+
+Two stores ship in the box, selected by `CACHE_DRIVER`:
+
+- **`memory`** — in-process `Map`, zero external dependencies, with optional size-based eviction.
+  The default; ideal for dev and tests.
+- **`redis`** — [ioredis](https://github.com/redis/ioredis)-backed, JSON-serialised values, for
+  production and multi-instance deployments.
+
+Both support **atomic locks** and **tags**. The `memory` store is always registered (so
+`store('memory')` works even in production); the `redis` store is only instantiated when it's the
+selected default, so no stray connection is opened when running on memory.
+
+```ts
+constructor(private readonly cache: CacheService) {}
+
+// core get/put with a TTL in seconds (Date or null/omitted = forever)
+await this.cache.put('user:1', user, 60);
+const user = await this.cache.get<User>('user:1');
+
+// compute-and-store on miss
+const stats = await this.cache.remember('stats', 300, () => this.compute());
+
+// reach a specific store
+await this.cache.store('redis').put('k', v, 60);
+
+// atomic lock around a critical section (auto-released after the callback)
+await this.cache.lock('report:generate', 30).get(() => this.generateReport());
+
+// tag-scoped invalidation
+await this.cache.tags(['users']).put('user:1', user, 60);
+await this.cache.tags(['users']).flush(); // drops everything tagged 'users'
+```
+
+When `CACHE_LOG_HITS=true`, each hit/miss/write is recorded on the request's wide event via
+`LoggerService` (`cache_hit`, `cache_key`, `cache_store`) rather than through a separate event bus.
+
+| Env var                 | Default             | Purpose                                             |
+| ----------------------- | ------------------- | --------------------------------------------------- |
+| `CACHE_DRIVER`          | `memory`            | Default store: `memory` or `redis`                  |
+| `CACHE_PREFIX`          | `boilerplate_cache` | Key prefix applied by every store                   |
+| `CACHE_DEFAULT_TTL`     | *(none = forever)*  | Default TTL (seconds) for `put`/`add`/`remember`    |
+| `CACHE_LOG_HITS`        | `false`             | Record hit/miss/write on the request wide event     |
+| `CACHE_MEMORY_MAX_ITEMS`| `0`                 | Memory store entry cap (0 = unbounded)              |
+| `CACHE_REDIS_URL`       | *(none)*            | Redis connection string (overrides host/port/db)    |
+| `CACHE_REDIS_HOST`      | `localhost`         | Redis host (when no URL)                             |
+| `CACHE_REDIS_PORT`      | `6379`              | Redis port (when no URL)                             |
+| `CACHE_REDIS_PASSWORD`  | *(none)*            | Redis password                                      |
+| `CACHE_REDIS_DB`        | `0`                 | Redis database index                                |
+
+Copy `.env.example` to `.env` to override these. See `libs/cache/AGENTS.md` for the full
+architecture, the store/lock/tag contracts, and a guide to adding a new store.

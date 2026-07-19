@@ -28,6 +28,12 @@
       "auth/auth/*": [
         "./libs/auth/src/*"
       ],
+      "cache/cache": [
+        "./libs/cache/src/index.ts"
+      ],
+      "cache/cache/*": [
+        "./libs/cache/src/*"
+      ],
       "common/common": [
         "./libs/common/src"
       ],

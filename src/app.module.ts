@@ -5,6 +5,7 @@ import { DocsModule } from 'docs/docs';
 import { StorageModule } from 'storage/storage';
 import { DatabaseModule } from 'database/database';
 import { AuthModule } from 'auth/auth';
+import { CacheModule } from 'cache/cache';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 
@@ -16,6 +17,7 @@ import { AppService } from './app.service.js';
     StorageModule.forRoot(),
     DatabaseModule,
     AuthModule.forRoot(),
+    CacheModule.forRoot(),
   ],
   controllers: [AppController],
   providers: [AppService],

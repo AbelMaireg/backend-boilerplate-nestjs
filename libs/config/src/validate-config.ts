@@ -5,6 +5,7 @@ import { loadDocsConfig } from './docs.config.js';
 import { loadStorageConfig } from './storage.config.js';
 import { loadDatabaseConfig } from './database.config.js';
 import { loadAuthConfig } from './auth.config.js';
+import { loadCacheConfig } from './cache.config.js';
 import {
   ConfigValidationError,
   toFieldErrors,
@@ -33,7 +34,10 @@ export function validateConfig(env: NodeJS.ProcessEnv): AppConfigSchema {
   const auth = loadAuthConfig(env);
   errors.push(...toFieldErrors('auth', validateSync(auth)));
 
+  const cache = loadCacheConfig(env);
+  errors.push(...toFieldErrors('cache', validateSync(cache)));
+
   if (errors.length > 0) throw new ConfigValidationError(errors);
 
-  return Object.freeze({ app, logger, docs, storage, database, auth });
+  return Object.freeze({ app, logger, docs, storage, database, auth, cache });
 }

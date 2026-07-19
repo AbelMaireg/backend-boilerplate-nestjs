@@ -8,3 +8,4 @@ export type { DocsConfig } from './docs.config.js';
 export type { StorageConfig, StorageDriverType } from './storage.config.js';
 export type { DatabaseConfig } from './database.config.js';
 export type { AuthConfig } from './auth.config.js';
+export type { CacheConfig, CacheDriverType } from './cache.config.js';
