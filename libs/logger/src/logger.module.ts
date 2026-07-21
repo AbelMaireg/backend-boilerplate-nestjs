@@ -40,10 +40,10 @@ export class LoggerModule {
         LoggerService,
         { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
       ],
-      // LoggerContextStore and PINO_LOGGER are exported for cross-cutting infrastructure that has
-      // to reach the wide event directly (e.g. common's AllExceptionsFilter). Feature code should
-      // use LoggerService.addContext instead.
-      exports: [LoggerService, LoggerContextStore, PINO_LOGGER],
+      // PINO_LOGGER is exported for cross-cutting infrastructure that has to write to the wide
+      // event's sink directly (e.g. common's AllExceptionsFilter, for a request that never
+      // reached LoggingInterceptor). Feature code should use LoggerService.addContext instead.
+      exports: [LoggerService, PINO_LOGGER],
     };
   }
 }

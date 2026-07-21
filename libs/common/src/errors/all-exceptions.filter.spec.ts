@@ -1,32 +1,40 @@
 import type { ArgumentsHost } from '@nestjs/common';
 import { NotFoundException } from '@nestjs/common';
 import type { HttpAdapterHost } from '@nestjs/core';
-import { LoggerContextStore, type WideEventLogger } from 'logger/logger';
+import {
+  WIDE_EVENT_REQUEST_CONTEXT,
+  type WideEventContext,
+  type WideEventLogger,
+} from 'logger/logger';
 import { AllExceptionsFilter } from './all-exceptions.filter.js';
 import { AppException } from './app.exception.js';
 
-function setup() {
+function setup(activeContext?: WideEventContext) {
   const httpAdapter = {
     isHeadersSent: vi.fn(() => false),
     reply: vi.fn(),
   };
   const logger: WideEventLogger = { info: vi.fn(), error: vi.fn() };
-  const contextStore = new LoggerContextStore();
   const filter = new AllExceptionsFilter(
     { httpAdapter } as unknown as HttpAdapterHost,
-    contextStore,
     logger,
   );
+
+  const request: Record<string | symbol, unknown> = {
+    method: 'GET',
+    originalUrl: '/me',
+    ...(activeContext ? { [WIDE_EVENT_REQUEST_CONTEXT]: activeContext } : {}),
+  };
 
   const host = {
     getType: () => 'http',
     switchToHttp: () => ({
       getResponse: () => ({ res: true }),
-      getRequest: () => ({ method: 'GET', originalUrl: '/me' }),
+      getRequest: () => request,
     }),
   } as unknown as ArgumentsHost;
 
-  return { filter, host, httpAdapter, logger, contextStore };
+  return { filter, host, httpAdapter, logger };
 }
 
 function replyBody(httpAdapter: { reply: ReturnType<typeof vi.fn> }) {
@@ -72,28 +80,27 @@ describe('AllExceptionsFilter', () => {
     ]);
   });
 
-  it('reuses the request id of the active wide event and leaves the logging to the interceptor', () => {
-    const { filter, host, httpAdapter, logger, contextStore } = setup();
+  it('reuses the request id LoggingInterceptor already assigned and does not log again', () => {
+    const { filter, host, httpAdapter, logger } = setup({
+      request_id: 'req-1',
+      start_time: 0,
+      method: 'GET',
+      url: '/me',
+    });
 
-    contextStore.run(
-      {
-        request_id: 'req-1',
-        start_time: 0,
-        method: 'GET',
-        url: '/me',
-      },
-      () => filter.catch(new NotFoundException('nope'), host),
-    );
+    filter.catch(new NotFoundException('nope'), host);
 
     expect(replyBody(httpAdapter).error.requestId).toBe('req-1');
+    // The interceptor's own `finalize` always eventually emits for a request it has started
+    // handling - logging again here would double the event, which is the bug this guards.
     expect(logger.error).not.toHaveBeenCalled();
   });
 
   it('emits its own wide event when the failure never reached the interceptor', () => {
     const { filter, host, httpAdapter, logger } = setup();
 
-    // No contextStore.run(): this is what a guard rejection looks like, since guards run before
-    // interceptors and so before the wide event exists.
+    // No WIDE_EVENT_REQUEST_CONTEXT on the request: this is what a guard rejection looks like,
+    // since guards run before the interceptor and so before that context is ever attached.
     filter.catch(
       new AppException('SESSION_EXPIRED', 'Session expired.', 401),
       host,

@@ -19,8 +19,12 @@ import {
 } from './logger-context.store.js';
 import { normalizeError } from './normalize-error.util.js';
 import type { WideEventLogger } from './wide-event-logger.interface.js';
+import {
+  WIDE_EVENT_REQUEST_CONTEXT,
+  type WideEventRequestCarrier,
+} from './wide-event-request.util.js';
 
-interface MinimalRequest {
+interface MinimalRequest extends WideEventRequestCarrier {
   method: string;
   url: string;
   originalUrl?: string;
@@ -52,6 +56,11 @@ export class LoggingInterceptor implements NestInterceptor {
       url: request.originalUrl ?? request.url,
       user_agent: request.headers?.['user-agent'],
     };
+
+    // Stashed on the request itself - not just the ALS store below - so AllExceptionsFilter can
+    // find this request's id and know we're handling it, even where the ALS scope doesn't reach.
+    // See wide-event-request.util.ts.
+    request[WIDE_EVENT_REQUEST_CONTEXT] = initialContext;
 
     // The ALS context only propagates through async work actually kicked off while `run()`'s
     // callback is executing - piping operators is just object composition, not execution. So the

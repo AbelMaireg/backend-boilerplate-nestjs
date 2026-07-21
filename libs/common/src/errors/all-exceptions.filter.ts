@@ -7,30 +7,40 @@ import {
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import {
-  LoggerContextStore,
   normalizeError,
   PINO_LOGGER,
+  WIDE_EVENT_REQUEST_CONTEXT,
   type WideEventLogger,
+  type WideEventRequestCarrier,
 } from 'logger/logger';
 import { mapError } from './map-error.js';
+
+interface FilterRequest extends WideEventRequestCarrier {
+  method?: string;
+  url?: string;
+  originalUrl?: string;
+}
 
 /**
  * Turns every escaped error into the one response envelope, and is the last line of defence
  * against internal detail leaking to a client.
  *
- * On logging: `LoggingInterceptor` owns the one-event-per-request contract, and by the time a
- * filter runs it has already emitted (its `finalize` teardown fires before Nest hands the
- * rejection to the exception layer). So this filter must not touch the wide event - it would be
- * writing to a store nobody will read again. The exception is a failure that never reached the
- * interceptor at all: guards and middleware run before it, so an `AuthGuard` rejection would
- * otherwise be logged nowhere. Those are exactly the cases with no active context store, which is
- * what the check below keys off.
+ * On logging: `LoggingInterceptor` owns the one-event-per-request contract and, once it has
+ * started handling a request, always eventually emits for it (its `finalize` runs whenever the
+ * request's Observable terminates, success or error). So this filter must not log a second time
+ * for a request the interceptor is already handling. It tells the two cases apart via
+ * `WIDE_EVENT_REQUEST_CONTEXT` stashed on the request object - NOT via `LoggerContextStore`
+ * (AsyncLocalStorage), which does not reliably survive the hop from the interceptor's Observable
+ * erroring out to this filter running. Relying on the ALS store previously meant every thrown
+ * error was logged twice, under two different request ids: once correctly by the interceptor,
+ * and again here, believing the request had never been instrumented. The one case with no
+ * request-object context really is a request the interceptor never saw - a guard or middleware
+ * rejection, both of which run before it - and that's the case this filter logs itself.
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   constructor(
     private readonly httpAdapterHost: HttpAdapterHost,
-    private readonly contextStore: LoggerContextStore,
     @Inject(PINO_LOGGER) private readonly logger: WideEventLogger,
   ) {}
 
@@ -39,17 +49,19 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (host.getType() !== 'http') throw exception;
 
     const mapped = mapError(exception);
-    const store = this.contextStore.getStore();
-    const requestId = (store?.request_id as string | undefined) ?? randomUUID();
+    const request = host.switchToHttp().getRequest<FilterRequest>();
+    const activeContext = request[WIDE_EVENT_REQUEST_CONTEXT];
+    const requestId = activeContext?.request_id ?? randomUUID();
 
-    if (!store)
+    if (!activeContext) {
       this.logUninstrumented(
         exception,
         mapped.status,
         mapped.code,
         requestId,
-        host,
+        request,
       );
+    }
 
     const { httpAdapter } = this.httpAdapterHost;
     const response = host.switchToHttp().getResponse();
@@ -78,18 +90,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
     status: number,
     code: string,
     requestId: string,
-    host: ArgumentsHost,
+    request: FilterRequest,
   ): void {
-    const request = host.switchToHttp().getRequest<{
-      method?: string;
-      url?: string;
-      originalUrl?: string;
-    }>();
-
     this.logger.error({
       request_id: requestId,
-      method: request?.method,
-      url: request?.originalUrl ?? request?.url,
+      method: request.method,
+      url: request.originalUrl ?? request.url,
       status_code: status,
       outcome: 'error',
       error_code: code,

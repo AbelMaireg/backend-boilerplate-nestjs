@@ -8,9 +8,13 @@ import {
   ValidationPipe,
   type INestApplication,
 } from '@nestjs/common';
-import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
-import { LoggerContextStore, PINO_LOGGER } from 'logger/logger';
+import {
+  LoggerContextStore,
+  LoggingInterceptor,
+  PINO_LOGGER,
+} from 'logger/logger';
 import request from 'supertest';
 import { PageOptionsDto } from '../dto/page-options.dto.js';
 import { AllExceptionsFilter } from './all-exceptions.filter.js';
@@ -68,6 +72,7 @@ describe('error handling (integration)', () => {
       providers: [
         { provide: LoggerContextStore, useValue: new LoggerContextStore() },
         { provide: PINO_LOGGER, useValue: pino },
+        { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
         {
           provide: APP_PIPE,
@@ -129,6 +134,26 @@ describe('error handling (integration)', () => {
     expect(body.error.code).toBe('INTERNAL_ERROR');
     expect(JSON.stringify(body)).not.toContain('ECONNREFUSED');
     expect(body.error).not.toHaveProperty('stack');
+  });
+
+  it('logs a handler failure exactly once, under the id returned to the client', async () => {
+    pino.error.mockClear();
+
+    const { body } = await request(app.getHttpServer())
+      .get('/boom')
+      .expect(500);
+
+    // Regression check: AllExceptionsFilter used to decide whether to log by checking
+    // LoggerContextStore (AsyncLocalStorage), which doesn't survive the hop from the
+    // interceptor's Observable erroring out to the filter running - so it always believed the
+    // request was uninstrumented and logged its own second event, under a freshly generated id
+    // that didn't match the one LoggingInterceptor had already logged and returned to the client.
+    expect(pino.error).toHaveBeenCalledTimes(1);
+    expect(pino.error.mock.calls[0][0]).toMatchObject({
+      status_code: 500,
+      outcome: 'error',
+      request_id: body.error.requestId,
+    });
   });
 
   it('maps a Prisma unique-constraint violation to 409 without leaking meta', async () => {
