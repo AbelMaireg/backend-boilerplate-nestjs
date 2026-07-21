@@ -4,6 +4,7 @@ import {
   type DynamicModule,
 } from '@nestjs/common';
 import { MulterModule } from '@nestjs/platform-express';
+import { ConfigurationError } from 'common/common';
 import { ConfigModule, ConfigService } from 'config/config';
 import type { Options as MulterOptions } from 'multer';
 import { LocalStorageDriver } from './drivers/local-storage.driver.js';
@@ -96,14 +97,16 @@ export class StorageModule {
 
   private static createDriver(opts: StorageModuleOptions): StorageDriver {
     if (opts.driver === 's3') {
-      if (!opts.s3) throw new Error('Missing S3 storage configuration');
+      if (!opts.s3)
+        throw new ConfigurationError('Missing S3 storage configuration');
       return new S3StorageDriver({
         ...opts.s3,
         defaultLinkExpiresIn: opts.defaultLinkExpiresIn,
       });
     }
 
-    if (!opts.local) throw new Error('Missing local storage configuration');
+    if (!opts.local)
+      throw new ConfigurationError('Missing local storage configuration');
     return new LocalStorageDriver({
       ...opts.local,
       baseUrl: opts.baseUrl,

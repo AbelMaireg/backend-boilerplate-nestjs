@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import {
-  HttpException,
   Inject,
   Injectable,
   type CallHandler,
@@ -9,6 +8,10 @@ import {
 } from '@nestjs/common';
 import { Observable, throwError, type Subscription } from 'rxjs';
 import { catchError, finalize, tap } from 'rxjs/operators';
+// Deep import, not the `common/common` barrel: that barrel pulls in CommonModule, which pulls in
+// AllExceptionsFilter, which imports this library - a module cycle. map-error.ts has no imports
+// beyond @nestjs/common, so reaching straight for it keeps the graph acyclic.
+import { mapError } from 'common/common/errors/map-error.js';
 import { PINO_LOGGER } from './logger.tokens.js';
 import {
   LoggerContextStore,
@@ -71,10 +74,12 @@ export class LoggingInterceptor implements NestInterceptor {
               });
             }),
             catchError((err: unknown) => {
-              const statusCode =
-                err instanceof HttpException ? err.getStatus() : 500;
+              // Same mapper AllExceptionsFilter uses, so the logged status and error code always
+              // match what the client actually received.
+              const mapped = mapError(err);
               this.contextStore.set({
-                status_code: statusCode,
+                status_code: mapped.status,
+                error_code: mapped.code,
                 outcome: 'error',
                 error: normalizeError(err),
               });

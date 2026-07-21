@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CommonModule } from 'common/common';
 import { ConfigModule } from 'config/config';
 import { LoggerModule } from 'logger/logger';
 import { DocsModule } from 'docs/docs';
@@ -13,6 +14,8 @@ import { AppService } from './app.service.js';
   imports: [
     ConfigModule.forRoot(),
     LoggerModule.forRoot(),
+    // Registers the global exception filter and ValidationPipe.
+    CommonModule,
     DocsModule,
     StorageModule.forRoot(),
     DatabaseModule,

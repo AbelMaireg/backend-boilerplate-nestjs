@@ -1,7 +1,7 @@
 import { Global, Module, type DynamicModule } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigService } from 'config/config';
-import { LOGGER_MODULE_OPTIONS } from './logger.tokens.js';
+import { LOGGER_MODULE_OPTIONS, PINO_LOGGER } from './logger.tokens.js';
 import type { LoggerModuleAsyncOptions } from './logger-module-options.interface.js';
 import { LoggerService } from './logger.service.js';
 import { LoggerContextStore } from './logger-context.store.js';
@@ -40,7 +40,10 @@ export class LoggerModule {
         LoggerService,
         { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
       ],
-      exports: [LoggerService],
+      // LoggerContextStore and PINO_LOGGER are exported for cross-cutting infrastructure that has
+      // to reach the wide event directly (e.g. common's AllExceptionsFilter). Feature code should
+      // use LoggerService.addContext instead.
+      exports: [LoggerService, LoggerContextStore, PINO_LOGGER],
     };
   }
 }

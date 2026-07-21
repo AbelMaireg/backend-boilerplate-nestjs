@@ -4,6 +4,14 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
+      // Keys are matched as prefixes in insertion order, so the deep-path entry (used by
+      // LoggingInterceptor to reach map-error without going through the barrel) must come first.
+      'common/common/': fileURLToPath(
+        new URL('./libs/common/src/', import.meta.url),
+      ),
+      'common/common': fileURLToPath(
+        new URL('./libs/common/src/index.ts', import.meta.url),
+      ),
       'cache/cache': fileURLToPath(
         new URL('./libs/cache/src/index.ts', import.meta.url),
       ),

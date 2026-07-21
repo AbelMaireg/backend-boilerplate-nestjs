@@ -23,7 +23,7 @@
     ],
     "paths": {
       "auth/auth": [
-        "./libs/auth/src"
+        "./libs/auth/src/index.ts"
       ],
       "auth/auth/*": [
         "./libs/auth/src/*"
@@ -35,7 +35,7 @@
         "./libs/cache/src/*"
       ],
       "common/common": [
-        "./libs/common/src"
+        "./libs/common/src/index.ts"
       ],
       "common/common/*": [
         "./libs/common/src/*"

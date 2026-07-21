@@ -1,4 +1,5 @@
 import { Global, Module, type DynamicModule } from '@nestjs/common';
+import { ConfigurationError } from 'common/common';
 import { ConfigModule, ConfigService } from 'config/config';
 import { LoggerService } from 'logger/logger';
 import type {
@@ -97,7 +98,7 @@ export class CacheModule {
     }
 
     if (!registry.has(opts.default)) {
-      throw new Error(
+      throw new ConfigurationError(
         `Default cache store [${opts.default}] is not configured`,
       );
     }

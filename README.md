@@ -114,14 +114,51 @@ parsing and response shaping — import from `common/common`:
 - `PageOptionsDto` — request DTO with `page` (default `1`), `limit` (default `10`, max `100`),
   and `order` (`Order.ASC`/`Order.DESC`, default `ASC`), plus a computed `skip` getter for
   building ORM queries. Query-string values are coerced to numbers via `class-transformer`'s
-  `@Type(() => Number)`, so a controller consuming it needs
-  `ValidationPipe({ transform: true })` applied (globally or per-route) for that coercion to run.
+  `@Type(() => Number)`; `CommonModule` registers the global `ValidationPipe({ transform: true })`
+  that makes that coercion run.
 - `QueryDto extends PageOptionsDto` — adds optional `search` (free-text) and `sortBy` (field
   name) string fields for list endpoints that also filter/sort. Resource-specific query DTOs
   can extend `QueryDto` to add their own filters on top.
 - `PageMetaDto` — built from `{ pageOptionsDto, itemCount }`; derives `pageCount`,
   `hasPreviousPage`, and `hasNextPage`.
 - `PageDto<T>` — generic response wrapper: `{ data: T[], meta: PageMetaDto }`.
+
+### Error handling
+
+`CommonModule` (imported by `AppModule`) registers a global `ValidationPipe` and a global
+`AllExceptionsFilter`, so every failure — thrown by a controller, a guard, Prisma, or an
+unhandled library — leaves the process in one shape:
+
+```jsonc
+{ "error": { "code": "RESOURCE_CONFLICT", "message": "…", "details": [], "requestId": "…" } }
+```
+
+`code` is the stable contract; clients should switch on it rather than on the status or the
+message. `requestId` matches the `request_id` of this request's log line.
+
+Feature code just throws. `AppException(code, message, status, details?)` is the base class for
+deliberate domain failures; plain Nest exceptions (`NotFoundException`, …) work too and get a code
+derived from their status. Controllers should not `try/catch`, and nothing should catch-log-rethrow
+— the wide event already records the error once.
+
+The translation table lives in one pure function, `mapError` (`libs/common/src/errors/map-error.ts`):
+
+| Thrown | Response |
+| --- | --- |
+| `AppException` | its own `status` / `code` / `details` |
+| Nest `HttpException` | its status, code derived from it (`404` → `NOT_FOUND`), message preserved |
+| Validation failure | `400 VALIDATION_FAILED`, offending fields in `details` |
+| Prisma `P2002` / `P2025` / `P2003` / `P2000` | `409` / `404` / `409` / `400`, Prisma `meta` withheld |
+| `LockTimeoutException` (`libs/cache`) | `503 LOCK_TIMEOUT` |
+| anything else | `500 INTERNAL_ERROR` with a generic message |
+
+`LoggingInterceptor` calls the same `mapError`, which is why the `status_code` on the log line
+always matches what the client received. The filter therefore does no logging of its own — except
+for failures raised in a guard or middleware, which run before the interceptor and would otherwise
+be logged nowhere.
+
+`ConfigurationError` is the odd one out: it marks a wiring mistake (a missing driver config) and is
+thrown during bootstrap so the process dies before serving traffic, rather than becoming a 500.
 
 ## Docs (`libs/docs`)
 

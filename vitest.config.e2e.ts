@@ -4,6 +4,12 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
+      'common/common/': fileURLToPath(
+        new URL('./libs/common/src/', import.meta.url),
+      ),
+      'common/common': fileURLToPath(
+        new URL('./libs/common/src/index.ts', import.meta.url),
+      ),
       'config/config': fileURLToPath(
         new URL('./libs/config/src/index.ts', import.meta.url),
       ),
