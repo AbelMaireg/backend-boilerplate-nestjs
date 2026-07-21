@@ -1,4 +1,4 @@
-import { HttpException } from '@nestjs/common';
+import { HttpException, HttpStatus } from '@nestjs/common';
 import { AppException } from './app.exception.js';
 
 /** The client-facing shape every failure is reduced to, whatever threw it. */
@@ -10,24 +10,6 @@ export interface MappedError {
 }
 
 const GENERIC_MESSAGE = 'An unexpected error occurred.';
-
-const STATUS_CODES: Record<number, string> = {
-  400: 'BAD_REQUEST',
-  401: 'UNAUTHORIZED',
-  403: 'FORBIDDEN',
-  404: 'NOT_FOUND',
-  405: 'METHOD_NOT_ALLOWED',
-  409: 'CONFLICT',
-  410: 'GONE',
-  413: 'PAYLOAD_TOO_LARGE',
-  415: 'UNSUPPORTED_MEDIA_TYPE',
-  422: 'UNPROCESSABLE_ENTITY',
-  429: 'TOO_MANY_REQUESTS',
-  500: 'INTERNAL_ERROR',
-  502: 'BAD_GATEWAY',
-  503: 'SERVICE_UNAVAILABLE',
-  504: 'GATEWAY_TIMEOUT',
-};
 
 /**
  * Prisma error codes worth a dedicated response. Anything else collapses to a 500 - a query that
@@ -93,9 +75,19 @@ function fromHttpException(
   return { message: err.message };
 }
 
+/**
+ * `HttpStatus` is a TS numeric enum, which the compiler gives a reverse mapping for free
+ * (`HttpStatus[429] === 'TOO_MANY_REQUESTS'`) - that covers every status Nest knows about without
+ * a hand-maintained table to keep in sync with it. The one override is 500: Nest names it
+ * `INTERNAL_SERVER_ERROR`, but the generic catch-all below (for errors that aren't even an
+ * `HttpException`) already uses `INTERNAL_ERROR`. An explicit `InternalServerErrorException` and
+ * an unrecognized thrown value should look identical to a client - both are "something broke, no
+ * further detail" - so 500 is normalized to match rather than exposing two codes for one thing.
+ */
 export function statusToCode(status: number): string {
+  if (status === HttpStatus.INTERNAL_SERVER_ERROR) return 'INTERNAL_ERROR';
   return (
-    STATUS_CODES[status] ??
+    (HttpStatus[status] as string | undefined) ??
     (status >= 500 ? 'INTERNAL_ERROR' : `HTTP_${status}`)
   );
 }

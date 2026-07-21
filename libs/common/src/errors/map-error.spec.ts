@@ -117,12 +117,21 @@ describe('mapError', () => {
 });
 
 describe('statusToCode', () => {
-  it('names the statuses it knows', () => {
+  it('names any status HttpStatus knows, via its reverse enum mapping', () => {
     expect(statusToCode(429)).toBe('TOO_MANY_REQUESTS');
+    // Not in the old hand-rolled table, but HttpStatus has always known it.
+    expect(statusToCode(418)).toBe('I_AM_A_TEAPOT');
   });
 
-  it('falls back to a generated name for 4xx and a generic one for 5xx', () => {
-    expect(statusToCode(418)).toBe('HTTP_418');
-    expect(statusToCode(507)).toBe('INTERNAL_ERROR');
+  it('normalizes 500 to INTERNAL_ERROR, not HttpStatus.INTERNAL_SERVER_ERROR', () => {
+    expect(statusToCode(500)).toBe('INTERNAL_ERROR');
+  });
+
+  it('falls back to a generated name for a 4xx HttpStatus has no entry for', () => {
+    expect(statusToCode(451)).toBe('HTTP_451'); // Unavailable For Legal Reasons
+  });
+
+  it('falls back to INTERNAL_ERROR for a 5xx HttpStatus has no entry for', () => {
+    expect(statusToCode(506)).toBe('INTERNAL_ERROR'); // Variant Also Negotiates
   });
 });
