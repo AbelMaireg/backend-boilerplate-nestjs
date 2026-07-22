@@ -26,6 +26,15 @@ docker compose down         # stop (add -v to also wipe data volumes)
 docker compose logs -f app  # tail app logs
 ```
 
+The `app` container runs as the image's built-in `node` user (uid/gid 1000) so
+files it writes into the bind-mounted repo (`dist/`, the generated Prisma
+client) come out owned by you, not root. If your host user isn't uid/gid 1000,
+rebuild with matching build args:
+
+```sh
+docker compose build --build-arg UID=$(id -u) --build-arg GID=$(id -g) app
+```
+
 On startup the app container waits for Postgres, runs `db:generate` and
 `db:migrate:deploy`, then launches `bun run start:dev`.
 

@@ -22,10 +22,22 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends curl netcat-openbsd procps \
   && rm -rf /var/lib/apt/lists/*
 
+# Base image ships a "node" user at uid/gid 1000, which matches most single-user
+# Linux dev boxes. Remap it when the host user differs (pass --build-arg UID=$(id -u)
+# GID=$(id -g)) so files this container writes into the bind-mounted repo — dist/,
+# the generated Prisma client, etc. — come out owned by the host user instead of root.
+ARG UID=1000
+ARG GID=1000
+RUN if [ "$UID" != "1000" ] || [ "$GID" != "1000" ]; then \
+  groupmod -o -g "$GID" node && usermod -o -u "$UID" -g "$GID" node; \
+  fi
+
 # Path is relative to the build context, which is the repo root (see compose).
 COPY docker/dev/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
 EXPOSE 3000
+
+USER node
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
