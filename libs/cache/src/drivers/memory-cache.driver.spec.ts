@@ -47,6 +47,24 @@ describe('MemoryCacheStore', () => {
     expect(await store.get('b')).toBeUndefined();
   });
 
+  it('reports remaining ttl, or null when absent or forever', async () => {
+    vi.useFakeTimers();
+    try {
+      await store.put('temp', 'value', 10);
+      const remaining = await store.ttl('temp');
+      expect(remaining).not.toBeNull();
+      expect(remaining!).toBeLessThanOrEqual(10_000);
+      expect(remaining!).toBeGreaterThan(9_000);
+
+      await store.put('forever', 'value', null);
+      expect(await store.ttl('forever')).toBeNull();
+
+      expect(await store.ttl('missing')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('evicts oldest entries past maxItems', async () => {
     const bounded = new MemoryCacheStore('test:', { maxItems: 2 });
     await bounded.put('a', 1, null);

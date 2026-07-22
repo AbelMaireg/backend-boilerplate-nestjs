@@ -137,6 +137,10 @@ export class CacheRepository {
     return this.store.flush();
   }
 
+  async ttl(key: string): Promise<number | null> {
+    return this.store.ttl(key);
+  }
+
   lock(name: string, seconds?: number, owner?: string): CacheLock {
     if (!isLockProvider(this.store)) {
       throw new Error(

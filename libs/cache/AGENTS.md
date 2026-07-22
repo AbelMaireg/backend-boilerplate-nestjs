@@ -31,6 +31,7 @@ await this.cache.get('user:1', () => loadUser()); // default closure (only calle
 await this.cache.many<User>(['user:1', 'user:2']); // { 'user:1': ..., 'user:2': undefined }
 await this.cache.has('user:1');                  // boolean
 await this.cache.missing('user:1');              // boolean
+await this.cache.ttl('user:1');                  // remaining ms, or null if absent/no expiry
 ```
 
 ## Writing
@@ -79,8 +80,9 @@ await this.cache.store('memory').put('k', v, 10);  // in-process store, explicit
 await this.cache.store('redis').put('k', v, 60);   // redis store
 ```
 
-`memory` is always available. `redis` is only available when `CACHE_DRIVER=redis`; calling
-`store('redis')` otherwise throws.
+`memory` is always available. `redis` is available when `CACHE_DRIVER=redis`, or when another
+module requires it regardless of the app's default driver (e.g. `libs/rate-limit` with
+`RATE_LIMIT_DRIVER=redis`); otherwise calling `store('redis')` throws.
 
 ---
 

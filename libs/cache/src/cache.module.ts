@@ -20,22 +20,25 @@ export class CacheModule {
       imports: [ConfigModule],
       useFactory: (config: ConfigService): CacheModuleOptions => {
         const driver = config.get('cache.driver');
+        // Provisioned whenever CACHE_DRIVER=redis OR another module (e.g. rate-limit) needs a
+        // redis store, even when it isn't this app's default cache driver.
+        const needsRedis =
+          driver === 'redis' || config.get('rateLimit.driver') === 'redis';
         return {
           default: driver,
           prefix: config.get('cache.prefix'),
           defaultTtl: config.get('cache.defaultTtl'),
           logHits: config.get('cache.logHits'),
           memory: { maxItems: config.get('cache.memoryMaxItems') },
-          redis:
-            driver === 'redis'
-              ? {
-                  url: config.get('cache.redisUrl'),
-                  host: config.get('cache.redisHost'),
-                  port: config.get('cache.redisPort'),
-                  password: config.get('cache.redisPassword'),
-                  db: config.get('cache.redisDb'),
-                }
-              : undefined,
+          redis: needsRedis
+            ? {
+                url: config.get('cache.redisUrl'),
+                host: config.get('cache.redisHost'),
+                port: config.get('cache.redisPort'),
+                password: config.get('cache.redisPassword'),
+                db: config.get('cache.redisDb'),
+              }
+            : undefined,
         };
       },
       inject: [ConfigService],

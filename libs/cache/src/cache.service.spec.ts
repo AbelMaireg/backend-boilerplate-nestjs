@@ -60,6 +60,15 @@ describe('CacheService', () => {
     expect(await service.add('k', 2)).toBe(false);
   });
 
+  it('reports remaining ttl through the default store', async () => {
+    const { service } = makeService();
+    await service.put('k', 'v', 10);
+    const remaining = await service.ttl('k');
+    expect(remaining).not.toBeNull();
+    expect(remaining!).toBeLessThanOrEqual(10_000);
+    expect(await service.ttl('missing')).toBeNull();
+  });
+
   it('throws for an unconfigured store', () => {
     const { service } = makeService();
     expect(() => service.store('redis')).toThrow(/not configured/);

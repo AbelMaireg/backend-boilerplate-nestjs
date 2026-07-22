@@ -7,6 +7,7 @@ import { StorageModule } from 'storage/storage';
 import { DatabaseModule } from 'database/database';
 import { AuthModule } from 'auth/auth';
 import { CacheModule } from 'cache/cache';
+import { RateLimitModule } from 'rate-limit/rate-limit';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 
@@ -21,6 +22,8 @@ import { AppService } from './app.service.js';
     DatabaseModule,
     AuthModule.forRoot(),
     CacheModule.forRoot(),
+    // Registers the global rate-limit guard.
+    RateLimitModule.forRoot(),
   ],
   controllers: [AppController],
   providers: [AppService],

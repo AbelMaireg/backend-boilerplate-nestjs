@@ -64,6 +64,12 @@
       "logger/logger/*": [
         "./libs/logger/src/*"
       ],
+      "rate-limit/rate-limit": [
+        "./libs/rate-limit/src/index.ts"
+      ],
+      "rate-limit/rate-limit/*": [
+        "./libs/rate-limit/src/*"
+      ],
       "storage/storage": [
         "./libs/storage/src/index.ts"
       ],

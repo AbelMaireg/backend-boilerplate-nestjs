@@ -16,6 +16,7 @@ recipes, and its env vars. The sections below summarize each module; the guides 
 - [`libs/auth/AGENTS.md`](libs/auth/AGENTS.md) — Better Auth session authentication
 - [`libs/storage/AGENTS.md`](libs/storage/AGENTS.md) — file storage (local / S3) + upload API
 - [`libs/cache/AGENTS.md`](libs/cache/AGENTS.md) — key/value cache with pluggable stores
+- [`libs/rate-limit/AGENTS.md`](libs/rate-limit/AGENTS.md) — global API rate limiting on top of `libs/cache`
 
 ## Stack
 
@@ -246,8 +247,9 @@ Two stores ship in the box, selected by `CACHE_DRIVER`:
   production and multi-instance deployments.
 
 Both support **atomic locks** and **tags**. The `memory` store is always registered (so
-`store('memory')` works even in production); the `redis` store is only instantiated when it's the
-selected default, so no stray connection is opened when running on memory.
+`store('memory')` works even in production); the `redis` store is instantiated when it's the
+selected default, or when another module needs it regardless of the default (e.g. `libs/rate-limit`
+with `RATE_LIMIT_DRIVER=redis`) — otherwise no stray connection is opened.
 
 ```ts
 constructor(private readonly cache: CacheService) {}
@@ -288,3 +290,41 @@ When `CACHE_LOG_HITS=true`, each hit/miss/write is recorded on the request's wid
 
 Copy `.env.example` to `.env` to override these. See `libs/cache/AGENTS.md` for the full
 architecture, the store/lock/tag contracts, and a guide to adding a new store.
+
+## Rate limiting (`libs/rate-limit`)
+
+A `@Global()` `RateLimitModule` (imported once in `AppModule` via `RateLimitModule.forRoot()`) that
+registers a `RateLimitGuard` as `APP_GUARD`, so every endpoint is rate-limited by default with no
+per-route wiring. Rather than shipping its own memory/redis drivers, it counts requests through
+`libs/cache`'s `CacheService` — `RATE_LIMIT_DRIVER` just picks which already-configured cache store
+(`memory` or `redis`) backs the counters, under its own key prefix.
+
+Each request consumes one point from a fixed window keyed by client IP. Every response carries
+`X-RateLimit-Limit` / `X-RateLimit-Remaining` / `X-RateLimit-Reset`; once the window's budget is
+exhausted, requests get a `429` (`RATE_LIMIT_EXCEEDED`) with a `Retry-After` header until it resets.
+
+```ts
+import { RateLimit, SkipRateLimit } from 'rate-limit/rate-limit';
+
+@RateLimit({ points: 5, duration: 60 }) // override: 5 requests / 60s for this route
+@Post('login')
+login() { /* ... */ }
+
+@SkipRateLimit() // exempt entirely
+@Get('health')
+health() { /* ... */ }
+```
+
+| Env var               | Default   | Purpose                                                  |
+| ---------------------- | --------- | --------------------------------------------------------- |
+| `RATE_LIMIT_DRIVER`    | `memory`  | Which `CacheService` store backs the counters: `memory` or `redis` |
+| `RATE_LIMIT_PREFIX`    | `rl:`     | Key namespace within the shared cache                     |
+| `RATE_LIMIT_POINTS`    | `100`     | Default requests allowed per window                       |
+| `RATE_LIMIT_DURATION`  | `60`      | Default window length, in seconds                          |
+
+When `RATE_LIMIT_DRIVER=redis`, it reuses the same Redis connection as `libs/cache`
+(`CACHE_REDIS_*`) rather than opening a second one. Copy `.env.example` to `.env` to override these.
+
+Keying is IP-only today, not per-authenticated-user — see `libs/rate-limit/AGENTS.md` for why (Nest
+runs global guards before any per-route `AuthGuard`) and the trust-proxy caveat for `request.ip`
+behind a reverse proxy.

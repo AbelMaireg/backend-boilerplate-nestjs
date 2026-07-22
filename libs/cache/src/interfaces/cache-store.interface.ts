@@ -27,6 +27,8 @@ export interface CacheStore {
   forget(key: string): Promise<boolean>;
   /** Remove every key owned by this store (scoped to its prefix). */
   flush(): Promise<boolean>;
+  /** Remaining time-to-live in ms for a key, or null when absent or set to never expire. */
+  ttl(key: string): Promise<number | null>;
   /** The key prefix this store applies to every entry. */
   getPrefix(): string;
   /** Release any backing resources (e.g. a redis connection). Optional. */

@@ -120,6 +120,14 @@ export class MemoryCacheStore
     return true;
   }
 
+  async ttl(key: string): Promise<number | null> {
+    const entry = this.entries.get(this.prefix + key);
+    if (!entry || this.isExpired(entry) || entry.expiresAt === null) {
+      return null;
+    }
+    return Math.max(0, entry.expiresAt - Date.now());
+  }
+
   createLock(name: string, seconds = 0, owner?: string): CacheLock {
     return new MemoryLock(
       this.locks,

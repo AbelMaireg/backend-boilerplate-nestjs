@@ -103,6 +103,10 @@ export class CacheService implements OnModuleDestroy {
     return this.store().flush();
   }
 
+  ttl(key: string): Promise<number | null> {
+    return this.store().ttl(key);
+  }
+
   lock(name: string, seconds?: number, owner?: string): CacheLock {
     return this.store().lock(name, seconds, owner);
   }

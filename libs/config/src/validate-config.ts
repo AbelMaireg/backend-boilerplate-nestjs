@@ -6,6 +6,7 @@ import { loadStorageConfig } from './storage.config.js';
 import { loadDatabaseConfig } from './database.config.js';
 import { loadAuthConfig } from './auth.config.js';
 import { loadCacheConfig } from './cache.config.js';
+import { loadRateLimitConfig } from './rate-limit.config.js';
 import {
   ConfigValidationError,
   toFieldErrors,
@@ -37,7 +38,19 @@ export function validateConfig(env: NodeJS.ProcessEnv): AppConfigSchema {
   const cache = loadCacheConfig(env);
   errors.push(...toFieldErrors('cache', validateSync(cache)));
 
+  const rateLimit = loadRateLimitConfig(env);
+  errors.push(...toFieldErrors('rateLimit', validateSync(rateLimit)));
+
   if (errors.length > 0) throw new ConfigValidationError(errors);
 
-  return Object.freeze({ app, logger, docs, storage, database, auth, cache });
+  return Object.freeze({
+    app,
+    logger,
+    docs,
+    storage,
+    database,
+    auth,
+    cache,
+    rateLimit,
+  });
 }

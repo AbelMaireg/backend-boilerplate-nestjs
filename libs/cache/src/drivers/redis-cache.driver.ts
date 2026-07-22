@@ -144,6 +144,11 @@ export class RedisCacheStore
     return true;
   }
 
+  async ttl(key: string): Promise<number | null> {
+    const ms = await this.client.pttl(this.prefix + key);
+    return ms >= 0 ? ms : null; // -2 missing key, -1 no expiry
+  }
+
   async close(): Promise<void> {
     await this.client.quit();
   }

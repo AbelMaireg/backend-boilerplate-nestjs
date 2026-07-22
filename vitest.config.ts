@@ -30,6 +30,9 @@ export default defineConfig({
       'auth/auth': fileURLToPath(
         new URL('./libs/auth/src/index.ts', import.meta.url),
       ),
+      'rate-limit/rate-limit': fileURLToPath(
+        new URL('./libs/rate-limit/src/index.ts', import.meta.url),
+      ),
     },
   },
   test: {
