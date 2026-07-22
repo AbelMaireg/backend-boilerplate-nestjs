@@ -71,6 +71,13 @@ services:
     build:
       context: ../..
       dockerfile: docker/dev/Dockerfile
+    # `bun run start:dev` (via entrypoint.sh) runs as PID 1 and isn't a real init:
+    # it never reaps orphaned/zombie children. `nest start --watch` occasionally
+    # orphans its previous app process on rebuild (its own restart bookkeeping can
+    # desync from the real child), which then sits as an unreaped zombie holding
+    # :3000 forever, so the next rebuild dies with EADDRINUSE. `init: true` runs
+    # tini as real PID 1, which reaps them.
+    init: true
     env_file:
       - app.env
     environment:

@@ -14,8 +14,12 @@ RUN npm install -g bun@1.3.14
 WORKDIR /app
 
 # netcat for the DB wait loop, curl for ad-hoc debugging inside the container.
+# procps provides `ps`, which `nest start --watch`'s tree-kill relies on to find
+# and kill the full process tree of the previous run on every rebuild; without it,
+# stale `node dist/main` processes leak, keep holding :3000, and the next rebuild
+# dies with EADDRINUSE.
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends curl netcat-openbsd \
+  && apt-get install -y --no-install-recommends curl netcat-openbsd procps \
   && rm -rf /var/lib/apt/lists/*
 
 # Path is relative to the build context, which is the repo root (see compose).
