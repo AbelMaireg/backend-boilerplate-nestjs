@@ -23,6 +23,11 @@ bun run db:generate
 echo "[entrypoint] applying migrations..."
 bun run db:migrate:deploy
 
+# Create the storage bucket if it doesn't exist yet (no-op unless STORAGE_DRIVER=s3).
+# compose gates this container's start on rustfs being healthy, so it's ready by now.
+echo "[entrypoint] ensuring storage bucket exists..."
+bun run storage:ensure-bucket
+
 # Start Nest in watch mode.
 echo "[entrypoint] starting app in watch mode..."
 exec bun run start:dev

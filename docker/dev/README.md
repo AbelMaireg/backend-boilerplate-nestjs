@@ -10,7 +10,6 @@ A one-command dev environment for the NestJS app plus its backing services.
 | `postgres`     | `postgres:18`         | `5432`            | Database (Prisma / `DATABASE_URL`)       |
 | `redis`        | `redis:8-alpine`      | `6379`            | Cache backend (`CACHE_DRIVER=redis`)     |
 | `rustfs`       | `rustfs/rustfs:latest`| `9000`, `9001`    | S3-compatible storage (`STORAGE_DRIVER=s3`) |
-| `createbucket` | `amazon/aws-cli`      | —                 | One-shot: creates the `boilerplate` bucket |
 
 - App: http://localhost:3000 (docs at http://localhost:3000/docs)
 - RustFS S3 API: http://localhost:9000 — Console: http://localhost:9001 (login `rustfsadmin` / `rustfsadmin`)
@@ -35,8 +34,10 @@ rebuild with matching build args:
 docker compose build --build-arg UID=$(id -u) --build-arg GID=$(id -g) app
 ```
 
-On startup the app container waits for Postgres, runs `db:generate` and
-`db:migrate:deploy`, then launches `bun run start:dev`.
+On startup the app container waits for Postgres, runs `db:generate`,
+`db:migrate:deploy`, and `storage:ensure-bucket` (creates the S3 bucket via the
+same `@aws-sdk/client-s3` the app uses, no-op unless `STORAGE_DRIVER=s3`), then
+launches `bun run start:dev`.
 
 ### Common tasks
 

@@ -52,21 +52,6 @@ services:
       retries: 5
       start_period: 20s
 
-  # One-shot: create the bucket the storage lib expects, then exit.
-  createbucket:
-    image: amazon/aws-cli:latest
-    depends_on:
-      rustfs:
-        condition: service_healthy
-    environment:
-      AWS_ACCESS_KEY_ID: rustfsadmin
-      AWS_SECRET_ACCESS_KEY: rustfsadmin
-      AWS_DEFAULT_REGION: us-east-1
-    entrypoint: ["sh", "-c"]
-    command:
-      - "aws --endpoint-url http://rustfs:9000 s3 mb s3://boilerplate || true"
-    restart: "no"
-
   app:
     build:
       context: ../..
