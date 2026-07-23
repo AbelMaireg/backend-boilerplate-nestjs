@@ -43,6 +43,31 @@ bun run test
 bun run test:e2e
 ```
 
+### Docker (dev)
+
+A one-command alternative to the bare-metal setup above: the app plus Postgres, Redis, and
+an S3-compatible store (RustFS), wired together and pre-configured.
+
+```bash
+cd docker/dev
+docker compose up --build   # first run: builds the app image, starts services, runs migrations
+docker compose up           # subsequent runs
+docker compose down         # stop (add -v to also wipe data volumes)
+```
+
+Then visit:
+
+- App: http://localhost:3000 (docs at http://localhost:3000/docs)
+- RustFS console: http://localhost:9001 (login `rustfsadmin` / `rustfsadmin`)
+
+The `app` container waits for Postgres, runs `db:generate`, `db:migrate:deploy`, and
+`storage:ensure-bucket`, then launches `bun run start:dev` with the whole repo bind-mounted —
+edits on the host trigger the in-container watcher, and `node_modules`/the generated Prisma
+client are a single copy shared between host and container. Env for the container lives in
+[`docker/dev/app.env`](docker/dev/app.env) (service hostnames instead of `localhost`); see
+[`docker/dev/README.md`](docker/dev/README.md) for the full service table, common tasks
+(`db:migrate`, `db:studio`, `psql`, `redis-cli`, uid/gid mismatches), and details.
+
 ## Config (`libs/config`)
 
 A shared `ConfigModule`/`ConfigService` that loads, validates, and types every env var up front at
