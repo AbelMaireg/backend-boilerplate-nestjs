@@ -105,11 +105,11 @@ mirror the HTTP routes.
 
 Set via env (see `.env.example`); the module reads them through `libs/config` (`auth` namespace).
 
-| Env var | Default | Purpose |
-| --- | --- | --- |
-| `BETTER_AUTH_SECRET` | *(required)* | Signing secret — **must be ≥ 32 chars** or config validation fails |
-| `BETTER_AUTH_URL` | `http://localhost:3000` | Public base URL Better Auth builds links/cookies against |
-| `BETTER_AUTH_TRUSTED_ORIGINS` | `http://localhost:3000` | Comma-separated allowed origins (CSRF / CORS) |
+| Env var                       | Default                 | Purpose                                                            |
+| ----------------------------- | ----------------------- | ------------------------------------------------------------------ |
+| `BETTER_AUTH_SECRET`          | _(required)_            | Signing secret — **must be ≥ 32 chars** or config validation fails |
+| `BETTER_AUTH_URL`             | `http://localhost:3000` | Public base URL Better Auth builds links/cookies against           |
+| `BETTER_AUTH_TRUSTED_ORIGINS` | `http://localhost:3000` | Comma-separated allowed origins (CSRF / CORS)                      |
 
 `BETTER_AUTH_TRUSTED_ORIGINS` is split on commas and trimmed, so
 `http://localhost:3000, https://app.example.com` becomes two origins.

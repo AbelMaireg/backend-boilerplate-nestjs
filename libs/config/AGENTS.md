@@ -41,12 +41,12 @@ config throws `ConfigValidationError` before the app boots — there is no parti
 autocompleted and the return type is inferred, so a typo or wrong-type usage fails at compile time:
 
 ```ts
-this.config.get('app.port');              // number
-this.config.get('app.nodeEnv');           // 'development' | 'production' | 'test'
-this.config.get('logger.level');          // 'fatal' | ... | 'trace'
-this.config.get('auth.trustedOrigins');   // string[]
-this.config.get('storage.driver');        // 'local' | 's3'
-this.config.get('cache.defaultTtl');      // number | undefined
+this.config.get('app.port'); // number
+this.config.get('app.nodeEnv'); // 'development' | 'production' | 'test'
+this.config.get('logger.level'); // 'fatal' | ... | 'trace'
+this.config.get('auth.trustedOrigins'); // string[]
+this.config.get('storage.driver'); // 'local' | 's3'
+this.config.get('cache.defaultTtl'); // number | undefined
 ```
 
 Only leaf (primitive/array) paths are valid — `get('app')` is a type error; read `app.port`.
@@ -58,15 +58,15 @@ Only leaf (primitive/array) paths are valid — `get('app')` is a type error; re
 The tree (`AppConfigSchema`) has one namespace per concern. Each is loaded and validated
 independently, so a bad var is reported with its namespace:
 
-| Namespace | Backing class | Owned by |
-| --- | --- | --- |
-| `app` | `AppConfig` | app runtime (`nodeEnv`, `port`) |
-| `logger` | `LoggerConfig` | `libs/logger` |
-| `docs` | `DocsConfig` | `libs/docs` |
-| `storage` | `StorageConfig` | `libs/storage` |
-| `database` | `DatabaseConfig` | `libs/database` |
-| `auth` | `AuthConfig` | `libs/auth` |
-| `cache` | `CacheConfig` | `libs/cache` |
+| Namespace  | Backing class    | Owned by                        |
+| ---------- | ---------------- | ------------------------------- |
+| `app`      | `AppConfig`      | app runtime (`nodeEnv`, `port`) |
+| `logger`   | `LoggerConfig`   | `libs/logger`                   |
+| `docs`     | `DocsConfig`     | `libs/docs`                     |
+| `storage`  | `StorageConfig`  | `libs/storage`                  |
+| `database` | `DatabaseConfig` | `libs/database`                 |
+| `auth`     | `AuthConfig`     | `libs/auth`                     |
+| `cache`    | `CacheConfig`    | `libs/cache`                    |
 
 Feature modules don't read `process.env` directly — they inject `ConfigService` (or receive values
 through their own `forRoot()`, which reads from `ConfigService`). See each module's own guide for its
@@ -78,10 +78,10 @@ env vars.
 
 Set via env (see `.env.example`). Other namespaces' vars live in their respective module guides.
 
-| Env var | Default | Purpose |
-| --- | --- | --- |
+| Env var    | Default       | Purpose                                 |
+| ---------- | ------------- | --------------------------------------- |
 | `NODE_ENV` | `development` | `development` \| `production` \| `test` |
-| `PORT` | `3000` | HTTP listen port (0–65535) |
+| `PORT`     | `3000`        | HTTP listen port (0–65535)              |
 
 ---
 

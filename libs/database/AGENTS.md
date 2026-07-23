@@ -52,15 +52,25 @@ Use the inherited Prisma APIs:
 ```ts
 // Sequential array — all-or-nothing
 await this.prisma.$transaction([
-  this.prisma.account.update({ where: { id: from }, data: { balance: { decrement: amount } } }),
-  this.prisma.account.update({ where: { id: to }, data: { balance: { increment: amount } } }),
+  this.prisma.account.update({
+    where: { id: from },
+    data: { balance: { decrement: amount } },
+  }),
+  this.prisma.account.update({
+    where: { id: to },
+    data: { balance: { increment: amount } },
+  }),
 ]);
 
 // Interactive — logic between queries
 await this.prisma.$transaction(async (tx) => {
   const acct = await tx.account.findUniqueOrThrow({ where: { id } });
-  if (acct.balance < amount) throw new BadRequestException('insufficient funds');
-  await tx.account.update({ where: { id }, data: { balance: { decrement: amount } } });
+  if (acct.balance < amount)
+    throw new BadRequestException('insufficient funds');
+  await tx.account.update({
+    where: { id },
+    data: { balance: { decrement: amount } },
+  });
 });
 ```
 
@@ -91,9 +101,9 @@ running that feature.
 
 Set via env (see `.env.example`); read through `libs/config` (`database` namespace).
 
-| Env var | Default | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | *(required)* | Postgres connection string used by the pg driver adapter |
+| Env var        | Default      | Purpose                                                  |
+| -------------- | ------------ | -------------------------------------------------------- |
+| `DATABASE_URL` | _(required)_ | Postgres connection string used by the pg driver adapter |
 
 Example: `postgresql://postgres:postgres@localhost:5432/boilerplate?schema=public`.
 

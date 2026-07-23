@@ -61,7 +61,9 @@ export class StorageController {
   @Post()
   @ApiOperation({ summary: 'Upload a file' })
   @ApiOkResponse({ type: StoredFileResponse })
-  upload() {/* ... */}
+  upload() {
+    /* ... */
+  }
 }
 ```
 
@@ -81,13 +83,13 @@ query, response types, `@ApiProperty`).
 
 Set via env (see `.env.example`); read through `libs/config` (`docs` namespace).
 
-| Env var | Default | Purpose |
-| --- | --- | --- |
-| `DOCS_TITLE` | `API Docs` | Document title |
-| `DOCS_DESCRIPTION` | *(empty)* | Document description |
-| `DOCS_VERSION` | `1.0` | Document version |
+| Env var             | Default         | Purpose                            |
+| ------------------- | --------------- | ---------------------------------- |
+| `DOCS_TITLE`        | `API Docs`      | Document title                     |
+| `DOCS_DESCRIPTION`  | _(empty)_       | Document description               |
+| `DOCS_VERSION`      | `1.0`           | Document version                   |
 | `DOCS_OPENAPI_PATH` | `/openapi.json` | Path the OpenAPI JSON is served at |
-| `DOCS_PATH` | `/docs` | Path the Scalar UI is mounted at |
+| `DOCS_PATH`         | `/docs`         | Path the Scalar UI is mounted at   |
 
 ---
 

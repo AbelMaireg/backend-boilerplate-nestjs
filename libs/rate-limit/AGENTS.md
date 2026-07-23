@@ -15,17 +15,24 @@ guard. Each request consumes 1 point from a fixed window keyed by client IP
 
 Every response carries:
 
-| Header | Meaning |
-| --- | --- |
-| `X-RateLimit-Limit` | Points allowed in the current window |
-| `X-RateLimit-Remaining` | Points left (0 once exceeded) |
-| `X-RateLimit-Reset` | Seconds until the window resets |
-| `Retry-After` | Same as `X-RateLimit-Reset`, only set on a `429` |
+| Header                  | Meaning                                          |
+| ----------------------- | ------------------------------------------------ |
+| `X-RateLimit-Limit`     | Points allowed in the current window             |
+| `X-RateLimit-Remaining` | Points left (0 once exceeded)                    |
+| `X-RateLimit-Reset`     | Seconds until the window resets                  |
+| `Retry-After`           | Same as `X-RateLimit-Reset`, only set on a `429` |
 
 The error body follows the standard shape from `common/common`:
 
 ```jsonc
-{ "error": { "code": "RATE_LIMIT_EXCEEDED", "message": "...", "details": { "retryAfter": 42 }, "requestId": "..." } }
+{
+  "error": {
+    "code": "RATE_LIMIT_EXCEEDED",
+    "message": "...",
+    "details": { "retryAfter": 42 },
+    "requestId": "...",
+  },
+}
 ```
 
 ---
@@ -73,12 +80,12 @@ default to the module's configured values when omitted.
 
 ## Configuration
 
-| Env var | Default | Purpose |
-| --- | --- | --- |
-| `RATE_LIMIT_DRIVER` | `memory` | Which `CacheService` store backs the counters: `memory` or `redis` |
-| `RATE_LIMIT_PREFIX` | `rl:` | Key namespace within the shared cache (avoids colliding with app cache keys) |
-| `RATE_LIMIT_POINTS` | `100` | Default requests allowed per window |
-| `RATE_LIMIT_DURATION` | `60` | Default window length, in seconds |
+| Env var               | Default  | Purpose                                                                      |
+| --------------------- | -------- | ---------------------------------------------------------------------------- |
+| `RATE_LIMIT_DRIVER`   | `memory` | Which `CacheService` store backs the counters: `memory` or `redis`           |
+| `RATE_LIMIT_PREFIX`   | `rl:`    | Key namespace within the shared cache (avoids colliding with app cache keys) |
+| `RATE_LIMIT_POINTS`   | `100`    | Default requests allowed per window                                          |
+| `RATE_LIMIT_DURATION` | `60`     | Default window length, in seconds                                            |
 
 When `RATE_LIMIT_DRIVER=redis`, it uses the **same Redis connection** as `libs/cache`
 (`CACHE_REDIS_*`) — just a different key prefix — even if `CACHE_DRIVER` itself is `memory`.

@@ -37,12 +37,12 @@ export class AvatarService {
 
 Registering the module exposes these routes (also documented via Swagger under the `storage` tag):
 
-| Method & path | Purpose |
-| --- | --- |
-| `POST /storage/files` | Upload one file (`multipart/form-data`, field `file`). Returns the stored file (`key`, `originalName`, `mimeType`, `size`). |
-| `GET /storage/files/:key` | Stream the file back. |
-| `GET /storage/files/:key/link?expiresIn=` | Get a shareable URL. Omit `expiresIn` for the configured default lifetime; pass seconds for a custom one. |
-| `GET /storage/files/:key/access?token=` | Public endpoint that serves a **local-driver** signed link (verifies the token, then streams). Unused for S3, whose links point straight at S3. |
+| Method & path                             | Purpose                                                                                                                                         |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /storage/files`                     | Upload one file (`multipart/form-data`, field `file`). Returns the stored file (`key`, `originalName`, `mimeType`, `size`).                     |
+| `GET /storage/files/:key`                 | Stream the file back.                                                                                                                           |
+| `GET /storage/files/:key/link?expiresIn=` | Get a shareable URL. Omit `expiresIn` for the configured default lifetime; pass seconds for a custom one.                                       |
+| `GET /storage/files/:key/access?token=`   | Public endpoint that serves a **local-driver** signed link (verifies the token, then streams). Unused for S3, whose links point straight at S3. |
 
 Upload validation (size + MIME type) is enforced by multer from config; violations return `400`. A
 missing file also returns `400`.
@@ -67,8 +67,8 @@ const stored = await this.storage.upload({
 const { stream, mimeType, size } = await this.storage.download(stored.key);
 
 // Links
-const url = await this.storage.getLink(stored.key);                 // default lifetime
-const temp = await this.storage.getExpiringLink(stored.key, 3600);  // valid 1 hour
+const url = await this.storage.getLink(stored.key); // default lifetime
+const temp = await this.storage.getExpiringLink(stored.key, 3600); // valid 1 hour
 ```
 
 `StorageService` is a thin, driver-agnostic facade — the same calls work whether the backend is
@@ -94,29 +94,29 @@ Selected by `STORAGE_DRIVER`. Both implement the same `StorageDriver` interface 
 
 Set via env (see `.env.example`); read through `libs/config` (`storage` namespace).
 
-| Env var | Default | Purpose |
-| --- | --- | --- |
-| `STORAGE_DRIVER` | `local` | `local` or `s3` |
-| `STORAGE_BASE_URL` | `http://localhost:3000` | Base URL used to build local links |
-| `STORAGE_MAX_FILE_SIZE` | `10485760` (10 MiB) | Upload size limit (bytes) enforced by multer |
-| `STORAGE_ALLOWED_MIME_TYPES` | *(any)* | Comma-separated MIME allowlist; empty = allow all |
-| `STORAGE_DEFAULT_LINK_EXPIRES_IN` | `604800` (7 days) | Default link lifetime (seconds) |
+| Env var                           | Default                 | Purpose                                           |
+| --------------------------------- | ----------------------- | ------------------------------------------------- |
+| `STORAGE_DRIVER`                  | `local`                 | `local` or `s3`                                   |
+| `STORAGE_BASE_URL`                | `http://localhost:3000` | Base URL used to build local links                |
+| `STORAGE_MAX_FILE_SIZE`           | `10485760` (10 MiB)     | Upload size limit (bytes) enforced by multer      |
+| `STORAGE_ALLOWED_MIME_TYPES`      | _(any)_                 | Comma-separated MIME allowlist; empty = allow all |
+| `STORAGE_DEFAULT_LINK_EXPIRES_IN` | `604800` (7 days)       | Default link lifetime (seconds)                   |
 
 **Local driver** (`STORAGE_DRIVER=local`):
 
-| Env var | Default | Purpose |
-| --- | --- | --- |
-| `STORAGE_LOCAL_ROOT` | `storage/uploads` | Directory files are written to |
-| `STORAGE_LOCAL_SIGNING_SECRET` | *(required for local)* | HMAC secret for signed access links |
+| Env var                        | Default                | Purpose                             |
+| ------------------------------ | ---------------------- | ----------------------------------- |
+| `STORAGE_LOCAL_ROOT`           | `storage/uploads`      | Directory files are written to      |
+| `STORAGE_LOCAL_SIGNING_SECRET` | _(required for local)_ | HMAC secret for signed access links |
 
 **S3 driver** (`STORAGE_DRIVER=s3`):
 
-| Env var | Default | Purpose |
-| --- | --- | --- |
-| `STORAGE_S3_BUCKET` / `STORAGE_S3_REGION` | *(required for s3)* | Target bucket + region |
-| `STORAGE_S3_ACCESS_KEY_ID` / `STORAGE_S3_SECRET_ACCESS_KEY` | *(required for s3)* | Credentials |
-| `STORAGE_S3_ENDPOINT` | *(none)* | Custom endpoint (MinIO / S3-compatible) |
-| `STORAGE_S3_FORCE_PATH_STYLE` | `false` | Path-style addressing (needed by some S3-compatibles) |
+| Env var                                                     | Default             | Purpose                                               |
+| ----------------------------------------------------------- | ------------------- | ----------------------------------------------------- |
+| `STORAGE_S3_BUCKET` / `STORAGE_S3_REGION`                   | _(required for s3)_ | Target bucket + region                                |
+| `STORAGE_S3_ACCESS_KEY_ID` / `STORAGE_S3_SECRET_ACCESS_KEY` | _(required for s3)_ | Credentials                                           |
+| `STORAGE_S3_ENDPOINT`                                       | _(none)_            | Custom endpoint (MinIO / S3-compatible)               |
+| `STORAGE_S3_FORCE_PATH_STYLE`                               | `false`             | Path-style addressing (needed by some S3-compatibles) |
 
 Driver-specific vars are only required when that driver is selected (enforced by `@ValidateIf` in
 config validation).
